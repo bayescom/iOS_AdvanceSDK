@@ -139,21 +139,20 @@
         return;
     }
     
-    if (self.targetAdapter) {
-        /// 渠道曝光和点击频控校验
-        AdvSupplier *targetSupplier = [self getSupplierWithAdapter:self.targetAdapter];
-        NSError *supplierFrequencyError = [[AdvFrequencyControlManager sharedInstance] canDisplayAdForSupplier:targetSupplier];
-        if (supplierFrequencyError) {
-            [self fullscreen_failedToShowAdWithAdapter:self.targetAdapter error:supplierFrequencyError];
-            return;
-        }
-        
-        /// 调用展示即可删除缓存，不必等曝光成功后删除，假设展示失败该缓存下次调用展示依旧会失败，没有留下的必要。
-        [[AdvAdCacheManager sharedInstance] removeAdCacheModelFromCachedKey:targetSupplier.sdk_id
-                                                            matchingAdapter:self.targetAdapter];
-        /// 预加载即将展示的渠道广告
-        [self scheduleAutoLoadIfNeededWithSupplier:targetSupplier];
+    /// 渠道曝光和点击频控校验
+    AdvSupplier *targetSupplier = [self getSupplierWithAdapter:self.targetAdapter];
+    NSError *supplierFrequencyError = [[AdvFrequencyControlManager sharedInstance] canDisplayAdForSupplier:targetSupplier];
+    if (supplierFrequencyError) {
+        [self fullscreen_failedToShowAdWithAdapter:self.targetAdapter error:supplierFrequencyError];
+        return;
     }
+    
+    /// 调用展示即可删除缓存，不必等曝光成功后删除，假设展示失败该缓存下次调用展示依旧会失败，没有留下的必要。
+    [[AdvAdCacheManager sharedInstance] removeAdCacheModelFromCachedKey:targetSupplier.sdk_id
+                                                        matchingAdapter:self.targetAdapter];
+    /// 预加载即将展示的渠道广告
+    [self scheduleAutoLoadIfNeededWithSupplier:targetSupplier];
+    
     if (![self isAdValid]) {
         return;
     }
@@ -162,13 +161,6 @@
 }
 
 - (BOOL)isAdValid {
-    if (!self.targetAdapter) {
-        NSError *error = [AdvError errorWithCode:AdvErrorCode_AdNotReady].toNSError;
-        if ([self.delegate respondsToSelector:@selector(onFullScreenVideoAdFailToPresent:error:)]) {
-            [self.delegate onFullScreenVideoAdFailToPresent:self error:error];
-        }
-        return NO;
-    }
     if ([(id<AdvanceCommonFullscreenVideoAdapter>)self.targetAdapter respondsToSelector:@selector(adapter_isAdValid)]) {
         BOOL valid = [self.targetAdapter adapter_isAdValid];
         if (!valid) {

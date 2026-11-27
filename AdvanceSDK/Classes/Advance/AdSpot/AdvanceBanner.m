@@ -133,13 +133,6 @@
 }
 
 - (BOOL)isAdValid {
-    if (!self.targetAdapter) {
-        NSError *error = [AdvError errorWithCode:AdvErrorCode_AdNotReady].toNSError;
-        if ([self.delegate respondsToSelector:@selector(onBannerAdFailToPresent:error:)]) {
-            [self.delegate onBannerAdFailToPresent:self error:error];
-        }
-        return NO;
-    }
     if ([(id<AdvanceCommonBannerAdapter>)self.targetAdapter respondsToSelector:@selector(adapter_isAdValid)]) {
         BOOL valid = [self.targetAdapter adapter_isAdValid];
         if (!valid) {
@@ -158,21 +151,20 @@
         return nil;
     }
 
-    if (self.targetAdapter) {
-        /// 渠道曝光和点击频控校验
-        AdvSupplier *targetSupplier = [self getSupplierWithAdapter:self.targetAdapter];
-        NSError *supplierFrequencyError = [[AdvFrequencyControlManager sharedInstance] canDisplayAdForSupplier:targetSupplier];
-        if (supplierFrequencyError) {
-            [self banner_failedToShowAdWithAdapter:self.targetAdapter error:supplierFrequencyError];
-            return nil;
-        }
-
-        /// 展示前获取视图时，删除缓存
-        [[AdvAdCacheManager sharedInstance] removeAdCacheModelFromCachedKey:targetSupplier.sdk_id
-                                                            matchingAdapter:self.targetAdapter];
-        /// 预加载即将展示的渠道广告
-        [self scheduleAutoLoadIfNeededWithSupplier:targetSupplier];
+    /// 渠道曝光和点击频控校验
+    AdvSupplier *targetSupplier = [self getSupplierWithAdapter:self.targetAdapter];
+    NSError *supplierFrequencyError = [[AdvFrequencyControlManager sharedInstance] canDisplayAdForSupplier:targetSupplier];
+    if (supplierFrequencyError) {
+        [self banner_failedToShowAdWithAdapter:self.targetAdapter error:supplierFrequencyError];
+        return nil;
     }
+
+    /// 展示前获取视图时，删除缓存
+    [[AdvAdCacheManager sharedInstance] removeAdCacheModelFromCachedKey:targetSupplier.sdk_id
+                                                        matchingAdapter:self.targetAdapter];
+    /// 预加载即将展示的渠道广告
+    [self scheduleAutoLoadIfNeededWithSupplier:targetSupplier];
+    
     if ([(id<AdvanceCommonBannerAdapter>)self.targetAdapter respondsToSelector:@selector(adapter_bannerView)]) {
         UIView *view = [self.targetAdapter adapter_bannerView];
         self.materialCaptureView = view;
